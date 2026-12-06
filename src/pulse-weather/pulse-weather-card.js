@@ -3,7 +3,7 @@
  * @description Main card element: lifecycle, section dispatch, and DOM management.
  */
 
-import { VERSION, CARD_NAME, EDITOR_NAME, FORECAST_REFRESH_MS, LOG_PREFIX } from './constants.js';
+import { VERSION, CARD_NAME, EDITOR_NAME, FORECAST_REFRESH_MS, LOG_PREFIX, PHASE_TIMER_MAX_MS } from './constants.js';
 import { STYLES } from './styles.js';
 import { normalizeWeatherConfig } from './utils.js';
 // eslint-disable-next-line no-unused-vars -- kept so any file assigning innerHTML has escapeHtml in scope; escaping itself is delegated to the section renderers
@@ -501,7 +501,7 @@ class PulseWeatherCard extends HTMLElement {
     if (boundaries.length === 0) return;
 
     const nextBoundary = Math.min(...boundaries);
-    const delay = nextBoundary - now + 1000; // +1s buffer to ensure we're past the boundary
+    const delay = Math.min(nextBoundary - now + 1000, PHASE_TIMER_MAX_MS); // +1s buffer to ensure we're past the boundary
 
     this._phaseTimer = setTimeout(() => {
       this._phaseTimer = null;

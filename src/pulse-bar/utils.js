@@ -6,7 +6,8 @@
 
 import { DEFAULTS, LOG_PREFIX } from './constants.js';
 export { escapeHtml, sanitizeCssValue, clamp, cssValue, fetchSparklineData, buildSparklinePath, buildGridOptions } from '../shared/utils.js';
-import { clamp, makeWarn, isUnavailableState } from '../shared/utils.js';
+import { clamp, makeWarn, isUnavailableState, isLoggedBadWindow } from '../shared/utils.js';
+import { fetchHistoryWindow } from '../shared/history.js';
 import { parseHexColor, mixToRgbString } from '../shared/color.js';
 
 /** Known HA active/truthy states, O(1) Set lookup. */
@@ -287,19 +288,11 @@ export async function fetchPreviousValues(hass, entityIds, minutesAgo = 60) {
   const results = {};
   if (!hass?.callWS || entityIds.length === 0) return results;
 
-  const now = new Date();
-  const start = new Date(now.getTime() - minutesAgo * 60 * 1000);
+  const now = Date.now();
   try {
-    const history = await hass.callWS({
-      type: 'history/history_during_period',
-      start_time: start.toISOString(),
-      end_time: now.toISOString(),
-      entity_ids: entityIds,
-      minimal_response: true,
-      significant_changes_only: true,
-    });
+    const history = await fetchHistoryWindow(hass, { entityIds, startMs: now - minutesAgo * 60 * 1000, endMs: now, significantOnly: true });
     for (const eid of entityIds) {
-      const states = history?.[eid];
+      const states = Object.hasOwn(history, eid) ? history[eid] : undefined;
       if (!states || states.length === 0) {
         results[eid] = null;
         continue;
@@ -308,7 +301,7 @@ export async function fetchPreviousValues(hass, entityIds, minutesAgo = 60) {
       results[eid] = isNaN(val) ? null : val;
     }
   } catch (e) {
-    warn('Failed to fetch history for %s: %O', entityIds.join(', '), e);
+    if (!isLoggedBadWindow(e, `previous|${entityIds.join(',')}|${minutesAgo / 60}`)) warn('Failed to fetch history for %s: %O', entityIds.join(', '), e);
     for (const eid of entityIds) results[eid] = null;
   }
   return results;
@@ -323,8 +316,21 @@ export async function fetchPreviousValues(hass, entityIds, minutesAgo = 60) {
  * @returns {import('./types.js').SeverityEntry[]|undefined}
  */
 function preSortSeverity(severity) {
-  if (!Array.isArray(severity) || severity.length < 2) return severity;
-  return [...severity].sort((a, b) => a.from - b.from);
+  if (!Array.isArray(severity)) return undefined;
+  const entries = severity.filter((s) => s && typeof s === 'object');
+  return entries.length < 2 ? entries : entries.sort((a, b) => a.from - b.from);
+}
+
+/** @param {*} value */
+function animationSpeed(value) {
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 ? n : DEFAULTS.animation.speed;
+}
+
+/** @param {*} value */
+function validDecimal(value) {
+  const n = Number(value);
+  return Number.isInteger(n) && n >= 0 && n <= 100 ? n : undefined;
 }
 
 /**
@@ -351,7 +357,8 @@ export function normalizeConfig(config) {
 
   // Coerce numeric config values, YAML may deliver strings for number fields
   if (merged.columns !== null && merged.columns !== undefined) merged.columns = Number(merged.columns) || 1;
-  if (merged.animation.speed !== null && merged.animation.speed !== undefined) merged.animation.speed = Number(merged.animation.speed) || DEFAULTS.animation.speed;
+  if (merged.animation.speed !== null && merged.animation.speed !== undefined) merged.animation.speed = animationSpeed(merged.animation.speed);
+  if (merged.decimal !== null && merged.decimal !== undefined) merged.decimal = validDecimal(merged.decimal);
 
   // Pre-sort card-level severity for gradient interpolation
   if (merged.severity) {
@@ -367,6 +374,8 @@ export function normalizeConfig(config) {
     ? config.entities.map(/** @param {*} e */ (e) => {
         const ec = typeof e === 'string' ? { entity: e } : { ...e };
         if (ec.severity) ec.severity = preSortSeverity(ec.severity);
+        if (ec.decimal !== null && ec.decimal !== undefined) ec.decimal = validDecimal(ec.decimal);
+        if (ec.animation && ec.animation.speed !== null && ec.animation.speed !== undefined) ec.animation = { ...ec.animation, speed: animationSpeed(ec.animation.speed) };
         /* Card-level secondary_info applies as fallback when the entity has none. */
         if (!ec.secondary_info && merged.secondary_info) {
           ec._cardSecondaryInfo = merged.secondary_info;

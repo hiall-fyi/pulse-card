@@ -175,6 +175,9 @@ export const SWEEP_CALM_S = 8;
 /** Forecast data refresh interval (milliseconds). */
 export const FORECAST_REFRESH_MS = 30 * 60 * 1000;
 
+/** Longest phase timer delay: setTimeout wraps above 2^31-1 ms, which a polar sun event can exceed. */
+export const PHASE_TIMER_MAX_MS = 2 ** 31 - 1;
+
 /** Alert "until further notice" sentinel threshold (days). */
 export const ALERT_FAR_FUTURE_DAYS = 7;
 

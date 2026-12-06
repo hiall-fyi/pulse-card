@@ -6,6 +6,54 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [Unreleased]
+
+## [1.10.1] - 2026-12-06
+
+### All cards
+
+#### Security
+
+- **The development tools were updated to clear seven security advisories.** They sat in the packages used to build and test the cards (the test runner, the linter and the packages they pull in), and none of them is in the card files you load. The installed cards depend on `lit` only, which has no open advisory.
+
+#### Bug fixes
+
+- **A service action with a `target` now sends the target.** An action of type `perform-action` or `call-service` ignored its `target` field, so something like `light.toggle` ran without any target. The target now goes to Home Assistant with the call.
+- **Letting go of a press away from the card no longer fires its hold action.** Moving the pointer off the row, or releasing it outside the row, now cancels the hold in the Bar and Climate cards. Before, the hold action could still run.
+
+#### Improvements
+
+- **The install steps now cover the Home Assistant Marketplace.** Home Assistant 2026.11 replaced HACS with a Marketplace. The README now shows how to add Pulse Card there from its GitHub link, keeps the HACS steps for older Home Assistant, and covers uninstalling through either.
+- **The manual installation steps now point to the `dist` folder.** They told you to download the card files from the latest GitHub release, but the releases don't carry those files, so there was nothing to download. The README now links the `dist` folder of the repository, which always holds the latest release.
+
+#### Removed
+
+- **`dist/pulse-weather-card.js` is gone.** It was a second build of the Weather card that no install step mentioned, and `pulse-card.js` already contains the card. If you added it as a resource by hand, point the resource at `pulse-card.js` instead.
+
+### Bar Card
+
+#### Security
+
+- **A bar's own animation speed can no longer inject HTML.** The animation speed set for a single entity was written into the bar's style without being checked as a number, so a value containing markup was drawn as markup. The card-wide speed was already checked. The entity speed now follows the same rule, a number above 0 or the default. The unit shown beside an indicator is also escaped now.
+
+#### Bug fixes
+
+- **A `decimal` or `severity` value that cannot be used no longer breaks the card.** A `decimal` such as `1e308`, or a `severity` written as text instead of a list, passed the config check and then threw when the first state arrived. Both are now ignored and the card keeps working.
+- **A sparkline now draws a flat line for a sensor that has not changed.** When Home Assistant returned only one reading for the period, because the value never moved, the card needed two points to draw a line and left the sparkline empty. It now draws a flat line at the sensor's value. A sensor with no reading at all still shows no sparkline.
+
+### Climate Card
+
+#### Bug fixes
+
+- **A sparkline now draws a flat line for a sensor that has not changed.** When Home Assistant returned only one reading for the last 24 hours, because the value never moved, the card needed two points to draw a line and left the sparkline empty. It now draws a flat line at the sensor's value. A sensor with no reading at all still shows no sparkline.
+
+### Weather Card
+
+#### Bug fixes
+
+- **The card no longer redraws about 50 times a second when the sun does not rise or set for weeks.** During polar day or night the next sun event is more than 24 days away, and the card's timer for it overflowed and fired straight away, again and again. The wait is now capped below the limit the timer can hold, so a distant sun event no longer triggers it.
+
+
 ## [1.10.0] - 2026-11-05
 
 ### All cards

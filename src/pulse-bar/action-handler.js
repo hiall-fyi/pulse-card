@@ -5,7 +5,7 @@
  */
 
 import { warn } from './utils.js';
-import { executeAction, makeActivatable, DOUBLE_TAP_WINDOW, HOLD_THRESHOLD } from '../shared/action-handler.js';
+import { bindHoldCancel, executeAction, makeActivatable, DOUBLE_TAP_WINDOW, HOLD_THRESHOLD } from '../shared/action-handler.js';
 
 /**
  * Resolve action config with fallback chain: entity → card → default.
@@ -106,15 +106,14 @@ export function bindActionListeners(rowEl, cardEl, _hass, cardConfig, entityConf
   // Hold via pointerdown/pointerup
   rowEl.addEventListener('pointerdown', () => {
     held = false;
+    if (holdTimer) clearTimeout(holdTimer);
     holdTimer = setTimeout(() => {
       held = true;
       if (cardEl._hass) handleAction(/** @type {*} */ (cardEl), cardEl._hass, cardConfig, entityConfig, 'hold_action');
     }, HOLD_THRESHOLD);
   }, { signal });
 
-  const cancelHold = () => { if (holdTimer) clearTimeout(holdTimer); };
-  rowEl.addEventListener('pointerup', cancelHold, { signal });
-  rowEl.addEventListener('pointercancel', cancelHold, { signal });
+  bindHoldCancel(rowEl, () => { if (holdTimer) clearTimeout(holdTimer); }, signal);
 
   // Prevent context menu on long press
   rowEl.addEventListener('contextmenu', (ev) => ev.preventDefault(), { signal });

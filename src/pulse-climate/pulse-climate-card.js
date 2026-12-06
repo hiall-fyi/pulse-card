@@ -35,7 +35,7 @@ import { resolveOutdoorTemp, outdoorWatchIds, formatOutdoorTemp } from './outdoo
 import { escapeHtml, sanitizeCssValue, isReducedMotion, isUnavailableState, buildGridOptions, resolveHassTimeZone, formatHHMM, setHassTempUnit, resolveTempUnit } from '../shared/utils.js';
 import { buildFilledSparkline, temperatureToColor } from './chart-primitives.js';
 import { createStripTooltip, createFixedTooltip, pointerToSlotIndex, bindDragSelect, bindCrosshair } from './sections/slot-engine.js';
-import { executeAction as sharedExecuteAction, fireEvent, makeActivatable, DOUBLE_TAP_WINDOW, HOLD_THRESHOLD } from '../shared/action-handler.js';
+import { bindHoldCancel, executeAction as sharedExecuteAction, fireEvent, makeActivatable, DOUBLE_TAP_WINDOW, HOLD_THRESHOLD } from '../shared/action-handler.js';
 import { attachRipple } from '../shared/ripple.js';
 import { fetchSparklineData, fetchClimateStateHistory } from '../shared/utils.js';
 
@@ -695,15 +695,14 @@ class PulseClimateCard extends HTMLElement {
 
       row.addEventListener('pointerdown', () => {
         held = false;
+        if (holdTimer) clearTimeout(holdTimer);
         holdTimer = setTimeout(() => {
           held = true;
           this._fireAction(entityId, zoneConfig, 'hold_action');
         }, HOLD_THRESHOLD);
       }, { signal });
 
-      const cancelHold = () => { if (holdTimer) clearTimeout(holdTimer); };
-      row.addEventListener('pointerup', cancelHold, { signal });
-      row.addEventListener('pointercancel', cancelHold, { signal });
+      bindHoldCancel(/** @type {HTMLElement} */ (row), () => { if (holdTimer) clearTimeout(holdTimer); }, signal);
       row.addEventListener('contextmenu', (ev) => ev.preventDefault(), { signal });
       attachRipple(row);
     }
@@ -768,13 +767,14 @@ class PulseClimateCard extends HTMLElement {
         chipSignal.addEventListener('abort', () => { if (holdTimer) clearTimeout(holdTimer); }, { once: true });
         chipEl.addEventListener('pointerdown', (ev) => {
           ev.stopPropagation();
+          if (holdTimer) clearTimeout(holdTimer);
           holdTimer = setTimeout(() => {
             if (!this._hass || holdAction.action === 'none') return;
             sharedExecuteAction(this, this._hass, holdAction, chipEntityId, warn);
           }, HOLD_THRESHOLD);
         }, { signal: chipSignal });
-        chipEl.addEventListener('pointerup', (ev) => { ev.stopPropagation(); if (holdTimer) clearTimeout(holdTimer); }, { signal: chipSignal });
-        chipEl.addEventListener('pointercancel', () => { if (holdTimer) clearTimeout(holdTimer); }, { signal: chipSignal });
+        chipEl.addEventListener('pointerup', (ev) => ev.stopPropagation(), { signal: chipSignal });
+        bindHoldCancel(chipEl, () => { if (holdTimer) clearTimeout(holdTimer); }, chipSignal);
         chipEl.addEventListener('contextmenu', (ev) => ev.preventDefault(), { signal: chipSignal });
       }
     }

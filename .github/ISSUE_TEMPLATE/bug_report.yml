@@ -30,15 +30,24 @@ body:
     id: pulse_card_version
     attributes:
       label: Pulse Card version
-      description: Shown in the card's visual editor, or check the version badge in the README.
-      placeholder: e.g. 1.9.2
+      description: Open the browser console (F12) and reload the dashboard. The card prints its name and version there, for example PULSE-BAR-CARD v1.10.1. You can also see it on the Pulse Card page under Settings → Marketplace, or in HACS on older Home Assistant.
+      placeholder: e.g. 1.10.1
     validations:
       required: true
+  - type: dropdown
+    id: install_method
+    attributes:
+      label: How did you install it?
+      options:
+        - Home Assistant Marketplace
+        - HACS
+        - Manually, copied into config/www
+        - Not sure
   - type: input
     id: ha_version
     attributes:
       label: Home Assistant version
-      placeholder: e.g. 2026.7.1
+      placeholder: e.g. 2026.12.0
     validations:
       required: true
   - type: input

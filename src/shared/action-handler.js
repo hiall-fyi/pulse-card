@@ -88,9 +88,24 @@ function isSafeNavigationPath(path) {
 }
 
 /**
+ * Cancel a pending hold when the pointer is released, leaves the element, is taken over by the browser or the page scrolls.
+ * @param {HTMLElement} el - Element the hold started on.
+ * @param {() => void} cancel - Clears the hold timer.
+ * @param {AbortSignal} signal - Removes the listeners with the element's other listeners.
+ */
+export function bindHoldCancel(el, cancel, signal) {
+  const onScroll = () => { disarm(); cancel(); };
+  const disarm = () => window.removeEventListener('scroll', onScroll, { capture: true });
+  const end = () => { disarm(); cancel(); };
+  for (const type of ['pointerup', 'pointerleave', 'pointercancel']) el.addEventListener(type, end, { signal });
+  // Armed per press so a replaced row that is never aborted holds nothing on window; the same function is not added twice.
+  el.addEventListener('pointerdown', () => window.addEventListener('scroll', onScroll, { capture: true, passive: true, signal }), { signal });
+}
+
+/**
  * Execute an action based on the resolved action config.
  * @param {HTMLElement} element - Element to dispatch events from.
- * @param {{callService: (domain: string, service: string, serviceData?: Record<string, *>) => Promise<*>}} hass - Home Assistant instance with callService method.
+ * @param {{callService: (domain: string, service: string, serviceData?: Record<string, *>, target?: Record<string, *>) => Promise<*>}} hass - Home Assistant instance with callService method.
  * @param {Record<string, *>} actionConfig - Action config object.
  * @param {string} entityId - Default entity ID for more-info / toggle.
  * @param {(message: string, ...args: *[]) => void} warnFn - Warning logger function (card-specific prefix).
@@ -123,7 +138,8 @@ export function executeAction(element, hass, actionConfig, entityId, warnFn) {
       }
       const domain = svc.slice(0, dotIdx);
       const service = svc.slice(dotIdx + 1);
-      hass.callService(domain, service, actionConfig.service_data || actionConfig.data)
+      const target = actionConfig.target && typeof actionConfig.target === 'object' && !Array.isArray(actionConfig.target) ? actionConfig.target : undefined;
+      hass.callService(domain, service, actionConfig.service_data || actionConfig.data, target)
         .catch((/** @type {*} */ err) => warnFn('Service call %s failed: %O', svc, err));
       break;
     }

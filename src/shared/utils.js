@@ -2,6 +2,7 @@
  * @module shared/utils
  * @description Shared utility functions across all Pulse Card family members.
  */
+import { fetchHistoryWindow } from './history.js';
 
 /**
  * Escape HTML special characters to prevent XSS.
@@ -261,9 +262,24 @@ export function uniqueDomId(prefix = 'pulse-id') {
 
 const SPARKLINE_LOG_PREFIX = 'Pulse sparkline:';
 
+const loggedBadWindows = new Set();
+
+/**
+ * @param {*} e The failure of a history fetch.
+ * @param {string} key Fetcher name, entity list and window of the fetch.
+ * @returns {boolean} True when e is a bad window already logged for this key; a bad window repeats on every refresh, so it logs once per key.
+ */
+export function isLoggedBadWindow(e, key) {
+  if (!String(e?.message).endsWith('bad window')) return false;
+  if (loggedBadWindows.has(key)) return true;
+  loggedBadWindows.add(key);
+  return false;
+}
+
 /**
  * Batch-fetch sparkline history data for multiple entities.
  * Returns full history arrays (timestamp + value pairs) for SVG rendering.
+ * An entity gets a flat line (a second point with the same value at the window end) only when Home Assistant returns exactly one row for it and that row is numeric.
  * @param {*} hass - Home Assistant instance with callWS.
  * @param {string[]} entityIds - Entity IDs to query.
  * @param {number} [hoursToShow=24] - How far back to look in hours.
@@ -275,20 +291,12 @@ export async function fetchSparklineData(hass, entityIds, hoursToShow = 24) {
   if (!hass?.callWS || entityIds.length === 0) return results;
 
   const now = new Date();
-  const start = new Date(now.getTime() - hoursToShow * 60 * 60 * 1000);
   try {
-    const history = await hass.callWS({
-      type: 'history/history_during_period',
-      start_time: start.toISOString(),
-      end_time: now.toISOString(),
-      entity_ids: entityIds,
-      minimal_response: true,
-      significant_changes_only: true,
-    });
+    const history = await fetchHistoryWindow(hass, { entityIds, startMs: now.getTime() - hoursToShow * 60 * 60 * 1000, endMs: now.getTime(), significantOnly: true });
     for (const eid of entityIds) {
       try {
-        const states = history?.[eid];
-        if (!states || states.length < 2) {
+        const states = Object.hasOwn(history, eid) ? history[eid] : undefined;
+        if (!states || states.length < 1) {
           results[eid] = [];
           continue;
         }
@@ -302,6 +310,8 @@ export async function fetchSparklineData(hass, entityIds, hoursToShow = 24) {
             if (isFinite(t)) points.push({ t, v });
           }
         }
+        // Home Assistant returned exactly one row and it is numeric, so the sensor did not change in the window: extend it flat to now.
+        if (states.length === 1 && points.length === 1) points.push({ t: Math.max(now.getTime(), points[0].t + 1), v: points[0].v });
         results[eid] = points;
       } catch (e) {
         // Isolate per-entity parse errors and log them so HA history-format drift stays diagnosable.
@@ -310,7 +320,7 @@ export async function fetchSparklineData(hass, entityIds, hoursToShow = 24) {
       }
     }
   } catch (e) {
-    console.warn(`${SPARKLINE_LOG_PREFIX} fetch failed: %O`, e);
+    if (!isLoggedBadWindow(e, `sparkline|${entityIds.join(',')}|${hoursToShow}`)) console.warn(`${SPARKLINE_LOG_PREFIX} fetch failed: %O`, e);
     for (const eid of entityIds) results[eid] = [];
   }
   return results;
@@ -318,12 +328,13 @@ export async function fetchSparklineData(hass, entityIds, hoursToShow = 24) {
 
 /**
  * Batch-fetch HVAC state history for climate entities. Returns categorical
- * state strings (mapped to heating / cooling / idle / off) plus a best-effort
- * power value pulled from the entity attribute when available.
+ * state strings (mapped to heating / cooling / idle / off) plus a nominal
+ * power value.
  *
- * Uses HA's `history/history_during_period` with full responses so attributes
- * (heating_power) come through. Climate-card's state timeline view consumes
- * the result via historyCache.stateData[entityId].
+ * Uses HA's `history/history_during_period` with minimal rows (no
+ * attributes), so the power is a nominal 50 for heating and cooling, 0 otherwise.
+ * Climate-card's state timeline view consumes the result via
+ * historyCache.stateData[entityId].
  *
  * @param {*} hass - Home Assistant instance with callWS.
  * @param {string[]} entityIds - Climate entity IDs.
@@ -336,17 +347,9 @@ export async function fetchClimateStateHistory(hass, entityIds, hoursToShow = 24
   if (!hass?.callWS || entityIds.length === 0) return results;
 
   const now = new Date();
-  const start = new Date(now.getTime() - hoursToShow * 60 * 60 * 1000);
   try {
-    const history = await hass.callWS({
-      type: 'history/history_during_period',
-      start_time: start.toISOString(),
-      end_time: now.toISOString(),
-      entity_ids: entityIds,
-      /* minimal_response keeps the payload small; hvac_action lives in attributes (~10× payload). */
-      minimal_response: true,
-      significant_changes_only: false,
-    });
+    // minimal rows keep the payload small; hvac_action lives in attributes (about 10 times the payload)
+    const history = await fetchHistoryWindow(hass, { entityIds, startMs: now.getTime() - hoursToShow * 60 * 60 * 1000, endMs: now.getTime() });
     for (const eid of entityIds) {
       try {
         const states = history?.[eid];
@@ -377,7 +380,7 @@ export async function fetchClimateStateHistory(hass, entityIds, hoursToShow = 24
       }
     }
   } catch (e) {
-    console.warn(`${SPARKLINE_LOG_PREFIX} state-history fetch failed: %O`, e);
+    if (!isLoggedBadWindow(e, `state|${entityIds.join(',')}|${hoursToShow}`)) console.warn(`${SPARKLINE_LOG_PREFIX} state-history fetch failed: %O`, e);
     for (const eid of entityIds) results[eid] = [];
   }
   return results;

@@ -22,6 +22,7 @@ export default defineConfig({
         'src/pulse-bar/pulse-bar-card-editor.js',
         'src/pulse-climate/pulse-climate-editor.js',
         'src/pulse-switch/pulse-switch-card-editor.js',
+        'src/pulse-chart/pulse-chart-card-editor.js',
         'src/pulse-weather/pulse-weather-card-editor.js',
         // Pointer-heavy interaction code (hold/drag, touch gestures,
         // timer-driven step repeat). jsdom's pointer event / timing

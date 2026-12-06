@@ -305,7 +305,7 @@ class PulseBarCard extends HTMLElement {
     const decimal = resolveDecimal(ec, cfg, this._hass);
     const { text } = formatIndicator(dir, data?.delta ?? 0, showDelta, decimal, unit);
     const inverted = indicatorCfg?.inverted === true ? ' inverted' : '';
-    return `<span class="pb-indicator ${dir}${inverted}">${text}</span>`;
+    return `<span class="pb-indicator ${dir}${inverted}">${escapeHtml(text)}</span>`;
   }
 
   /**

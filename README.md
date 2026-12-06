@@ -9,7 +9,7 @@
 
 <em>Data at a glance. Climate at your fingertips.</em>
 
-![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2024.1%2B-blue?style=for-the-badge&logo=home-assistant) ![HACS](https://img.shields.io/badge/HACS-Custom-orange.svg?style=for-the-badge) ![Version](https://img.shields.io/badge/Version-1.10.0-purple?style=for-the-badge) ![License](https://img.shields.io/badge/License-AGPL--3.0-blue?style=for-the-badge)
+![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2024.1%2B-blue?style=for-the-badge&logo=home-assistant) ![HACS](https://img.shields.io/badge/HACS-Custom-orange.svg?style=for-the-badge) ![Version](https://img.shields.io/badge/Version-1.10.1-purple?style=for-the-badge) ![License](https://img.shields.io/badge/License-AGPL--3.0-blue?style=for-the-badge)
 
 ![GitHub stars](https://img.shields.io/github/stars/hiall-fyi/pulse-card?style=for-the-badge&logo=github) ![GitHub issues](https://img.shields.io/github/issues/hiall-fyi/pulse-card?style=for-the-badge&logo=github) ![GitHub Release Date](https://img.shields.io/github/release-date/hiall-fyi/pulse-card?style=for-the-badge&logo=github) [![Buy Me A Coffee](https://img.shields.io/badge/Support-Buy%20Me%20A%20Coffee-FFDD00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/hiallfyi)
 
@@ -23,7 +23,7 @@
 
 ## About
 
-Pulse Card is a set of custom Lovelace cards for Home Assistant, installed once through HACS. The three cards share one set of design tokens and one resource entry. It is developed independently of Home Assistant and Nabu Casa. Tado CE and Atmos CE, which some sections can use, are separate integrations by the same author, and the cards work without either.
+Pulse Card is a set of custom Lovelace cards for Home Assistant, installed once through the Home Assistant Marketplace or HACS. The three cards share one set of design tokens and one resource entry. It is developed independently of Home Assistant and Nabu Casa. Tado CE and Atmos CE, which some sections can use, are separate integrations by the same author, and the cards work without either.
 
 ---
 
@@ -48,7 +48,7 @@ If the built-in cards already do what you need, keep them. Pulse Card is for whe
 
 A compact horizontal bar chart for any numeric sensor.
 
-<img src="images/pulse-card-dark.png" alt="Pulse Card" width="500">
+<img src="images/pulse-card-dark.webp" alt="Pulse Card" width="500">
 
 **Highlights:** severity colours · sparkline trends · slider mode · target marker · trend indicator · multi-column grid · conditional visibility · tap, hold and double-tap actions · bar-card compatible with a few exceptions
 
@@ -58,7 +58,7 @@ A compact horizontal bar chart for any numeric sensor.
 
 A climate dashboard for one zone or a whole house. It works with any `climate.*` entity, and picks up Tado CE sensors automatically for an enriched display.
 
-<img src="images/pulse-climate-dark.png" alt="Pulse Climate Card" width="500">
+<img src="images/pulse-climate-dark.webp" alt="Pulse Climate Card" width="500">
 
 **Highlights:** multi-zone overview · temperature, humidity and power bars · sparkline modes · radial thermal view · thermal and comfort strips · home status · zone ranking · energy flow and AC flow · frosted glass panels
 
@@ -68,7 +68,7 @@ A climate dashboard for one zone or a whole house. It works with any `climate.*`
 
 A weather card with atmospheric effects, astronomy and air quality. It works with any `weather.*` entity, and pairs with the [Atmos CE](https://github.com/hiall-fyi/atmos_ce) integration for atmospheric stability, weather alerts and an extended forecast.
 
-<img src="images/pulse-weather-dark.png" alt="Pulse Weather Card" width="500">
+<img src="images/pulse-weather-dark.webp" alt="Pulse Weather Card" width="500">
 
 **Highlights:** overview hero · seven-day forecast · meteogram · wind compass rose · astronomy ribbon · air quality gauge · weather alerts radar · atmospheric stability column
 
@@ -90,7 +90,16 @@ The old element name `custom:pulse-card` still works for the Bar Card. It is an 
 
 ## Quick start
 
-### Install with HACS (recommended)
+### Install from the Marketplace (Home Assistant 2026.11 or newer, recommended)
+
+Home Assistant 2026.11 replaced HACS with a built-in Marketplace, and it moves anything you installed with HACS across by itself the first time it starts. Pulse Card is not in the Marketplace catalog yet, so you add it from its GitHub link once.
+
+1. Open **Settings → Marketplace** and select **Add from link** in the upper-right corner.
+2. Under **GitHub link**, enter `hiall-fyi/pulse-card` and select **Add**. Adding a repository needs a GitHub connection, which the Home Assistant [Marketplace documentation](https://www.home-assistant.io/integrations/marketplace/) explains.
+3. Open the Pulse Card page, select **Install**, check the version in the dialog and select **Install** again.
+4. Reload your browser (Ctrl+Shift+R, or Cmd+Shift+R on a Mac) so it loads the new resource.
+
+### Install with HACS (Home Assistant before 2026.11)
 
 [![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=hiall-fyi&repository=pulse-card&category=plugin)
 
@@ -103,7 +112,7 @@ All three cards are bundled in `pulse-card.js`, so one resource entry covers the
 <details>
 <summary>Manual installation</summary>
 
-1. Download `pulse-card.js`, `pulse-card-editor.js`, `pulse-climate-editor.js` and `pulse-weather-card-editor.js` from the [latest release](https://github.com/hiall-fyi/pulse-card/releases).
+1. Download `pulse-card.js`, `pulse-card-editor.js`, `pulse-climate-editor.js` and `pulse-weather-card-editor.js` from the [`dist` folder](https://github.com/hiall-fyi/pulse-card/tree/main/dist) of this repository (it always holds the latest release).
 2. Copy all four files to `config/www/`.
 3. Add a resource in **Settings → Dashboards → Resources**:
    - URL: `/local/pulse-card.js`
@@ -283,7 +292,7 @@ The charts read the history of a sensor, not of the climate entity. Point `tempe
 <details>
 <summary><strong>I updated and the card looks the same.</strong></summary>
 
-The browser keeps the old card file. Do a hard refresh (Ctrl+Shift+R, or Cmd+Shift+R on a Mac), and restart Home Assistant if you updated through HACS and it still has not changed.
+The browser keeps the old card file. Do a hard refresh (Ctrl+Shift+R, or Cmd+Shift+R on a Mac), and restart Home Assistant if you updated through HACS and it still has not changed. A Marketplace update only needs the browser reload.
 
 </details>
 
@@ -291,7 +300,7 @@ The browser keeps the old card file. Do a hard refresh (Ctrl+Shift+R, or Cmd+Shi
 
 ## Uninstall
 
-1. In HACS, open Pulse Card and choose **⋮ → Remove**.
+1. In **Settings → Marketplace**, open Pulse Card and choose **⋮ → Uninstall**, then confirm. On Home Assistant before 2026.11, open Pulse Card in HACS and choose **⋮ → Remove** instead.
 2. If you installed by hand, or the resource entry is still listed under **Settings → Dashboards → Resources**, delete the `/local/pulse-card.js` entry and the files in `config/www/`.
 3. Restart Home Assistant.
 
